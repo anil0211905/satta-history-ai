@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Satta History AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1222;color:white;font-family:Arial,sans-serif;padding:18px}
+header{text-align:center;padding:20px}
+h1{color:#62adff}
+p{color:#aab8d0}
+select,input,button{padding:12px;border-radius:9px;border:1px solid #405170;background:#17243b;color:white;margin:6px 0;width:100%}
+.card{background:#17243b;padding:16px;border-radius:13px;margin:14px 0;border:1px solid #30415f}
+h2{font-size:19px;color:#75b9ff}
+.stat{font-size:25px;font-weight:bold}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #34445e;text-align:left}
+button{background:#1769bd;font-weight:bold}
+.notice{background:#332a19;padding:13px;border-radius:10px;color:#ffdf9a;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1> SATTA HISTORY AI </h1>
+<p>Historical Number Statistics Dashboard</p>
+</header>
+
+<div class="notice">
+यह वेबसाइट पुराने परिणामों का सांख्यिकीय विश्लेषण करती है।
+यह अगले winning number की भविष्यवाणी या गारंटी नहीं देती।
+</div>
+
+<div class="card">
+<h2>Select Market</h2>
+<select id="market">
+<option>Delhi Bazar</option>
+<option>Shri Ganesh</option>
+<option>Faridabad</option>
+<option>Ghaziabad</option>
+<option>Gali</option>
+<option>Disawar</option>
+</select>
+</div>
+
+<div class="card">
+<h2>Upload Historical Data</h2>
+<p>CSV format: date,market,number</p>
+<input type="file" id="file" accept=".csv">
+<button onclick="loadData()">Upload Data</button>
+<p id="status">No historical data loaded.</p>
+</div>
+
+<div class="card">
+<h2>Market Statistics</h2>
+<p>Total Records</p>
+<div class="stat" id="total">0</div>
+<p>Different Numbers</p>
+<div class="stat" id="unique">0</div>
+</div>
+
+<div class="card">
+<h2>Number Frequency Analysis</h2>
+<div id="frequency">Upload historical data to see statistics.</div>
+</div>
+
+<div class="card">
+<h2>Recent Historical Results</h2>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr><th>Date</th><th>Market</th><th>Number</th></tr>
+</thead>
+<tbody id="results"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+let data=[];
+
+function loadData(){
+const file=document.getElementById('file').files[0];
+if(!file){alert('Please select CSV file');return;}
+
+const reader=new FileReader();
+reader.onload=function(e){
+const lines=e.target.result.trim().split(/\r?\n/);
+const header=lines.shift().split(',').map(x=>x.trim().toLowerCase());
+const di=header.indexOf('date');
+const mi=header.indexOf('market');
+const ni=header.indexOf('number');
+
+if(di<0||mi<0||ni<0){
+alert('CSV must contain date,market,number');
+return;
+}
+
+data=lines.map(line=>{
+const cells=line.split(',').map(x=>x.trim());
+return {
+date:cells[di],
+market:cells[mi],
+number:cells[ni]
+};
+}).filter(x=>x.date&&x.market&&/^\d{1,2}$/.test(x.number)&&Number(x.number)<=99);
+
+showData();
+};
+reader.readAsText(file);
+}
+
+function showData(){
+const market=document.getElementById('market').value;
+const rows=data.filter(x=>x.market.toLowerCase()===market.toLowerCase());
+const count={};
+
+rows.forEach(x=>{
+count[x.number.padStart(2,'0')]=(count[x.number.padStart(2,'0')]||0)+1;
+});
+
+document.getElementById('total').textContent=rows.length;
+document.getElementById('unique').textContent=Object.keys(count).length;
+
+const sorted=Object.entries(count).sort((a,b)=>b[1]-a[1]);
+
+document.getElementById('frequency').innerHTML=
+sorted.length?sorted.map(x=>
+'<p><b>'+x[0]+'</b> — '+x[1]+' बार</p>'
+).join(''):'No records available';
+
+document.getElementById('results').innerHTML=
+rows.slice().reverse().slice(0,30).map(x=>
+'<tr><td>'+x.date+'</td><td>'+x.market+'</td><td>'+x.number+'</td></tr>'
+).join('');
+
+document.getElementById('status').textContent=
+rows.length+' records loaded for '+market;
+}
+
+document.getElementById('market').addEventListener('change',showData);
+</script>
+</body>
+</html>
